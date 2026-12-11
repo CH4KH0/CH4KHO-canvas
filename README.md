@@ -1,242 +1,110 @@
-<p align="center">
-  <img src="packages/workbench/public/logo.svg" width="96" alt="infinite-canvas logo">
-</p>
+# CH4KHO-canvas 画布
 
-<h1 align="center">无限画布 (infinite-canvas)</h1>
+面向 AI 图片创作的本地无限画布工作台。画布编排、AI 生图、参考图编辑、对话助手、提示词库、素材沉淀与在线素材浏览都在同一个界面里完成。
 
-<p align="center">
-  <a href="https://linux.do/"><img src="https://img.shields.io/badge/Linux.do-Community-2b6de8?style=flat-square" alt="Linux.do"></a>
-  <a href="https://render.com/deploy?repo=https://github.com/basketikun/infinite-canvas"><img src="https://img.shields.io/badge/Render-Deploy-46e3b7?style=flat-square&logo=render&logoColor=111111" alt="Deploy to Render"></a>
-  <a href="https://github.com/basketikun/infinite-canvas"><img src="https://img.shields.io/github/stars/basketikun/infinite-canvas?style=flat-square&logo=github" alt="GitHub stars"></a>
-  <a href="https://github.com/basketikun/infinite-canvas/tags"><img src="https://img.shields.io/github/v/tag/basketikun/infinite-canvas?style=flat-square&label=version" alt="Version"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-f97316?style=flat-square" alt="License"></a>
-  <a href="https://vite.dev/"><img src="https://img.shields.io/badge/Vite-7-646cff?style=flat-square&logo=vite&logoColor=white" alt="Vite"></a>
-  <a href="https://reactrouter.com/"><img src="https://img.shields.io/badge/React_Router-7-ca4245?style=flat-square&logo=reactrouter&logoColor=white" alt="React Router"></a>
-</p>
+本项目是 [basketikun/infinite-canvas](https://github.com/basketikun/infinite-canvas) 的二次开发分支，在其基础上增加了本地化数据目录、侧栏入口定制与在线素材（Civitai）标签。上游原作者信息按 MIT 协议保留，前端页面标识一并保留。
 
-<p align="center">
-<a href="https://trendshift.io/repositories/50077?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-50077" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/50077" alt="basketikun%2Finfinite-canvas | Trendshift" width="250" height="55"/></a>
-</p>
+## 与原作者的关系
 
-<p align="center">
-  <a href="apps/docs/content/docs/overview/quick-start.mdx">快速开始</a> · <a href="apps/docs/content/docs/overview/features.mdx">功能介绍</a> · <a href="apps/docs/content/docs/overview/render.mdx">Render 部署</a> · <a href="apps/docs/content/docs/overview/docker.mdx">Docker 部署</a> · <a href="apps/docs/content/docs/canvas/canvas-node-manual.mdx">画布节点操作手册</a> · <a href="apps/docs/content/docs/canvas/canvas-shortcuts.mdx">画布快捷键</a> · <a href="SECURITY.md">漏洞提交</a> · <a href="apps/docs/content/docs/progress/todo.mdx">待办事项</a> · <a href="apps/cli/README.md">CLI 本地版</a> · <a href="agent-plugins/infinite-canvas">Codex / ZCode 插件</a>
-</p>
+- 原作者项目：[https://github.com/basketikun/infinite-canvas](https://github.com/basketikun/infinite-canvas)
+- 原项目许可证：[MIT](LICENSE)
+- 本分支地址：[https://github.com/CH4KH0/CH4KHO-canvas](https://github.com/CH4KH0/CH4KHO-canvas)
 
-无限画布是一款面向图片创作的开源工作台。它把画布编排、AI 图片生成、参考图编辑、对话助手、提示词库和素材沉淀放在同一个界面里，适合用来探索视觉方案并连续迭代图片结果。
+感谢原作者开源。二次开发仅做增量修改，不改动上游的署名与页面标识。
 
-> [!CAUTION]
-> 项目目前处于开发阶段，不保证历史数据兼容。各种本地存储格式都可能直接调整，欢迎关注后续更新。
->
-> 如果你需要稳定维护自己的分支，建议自行 fork 后独立开发。二次开发与 PR 请保留原作者信息和前端页面标识。
+## 本分支新增能力
 
-## 赞助商
+1. **侧栏入口**：左侧导航中的画布入口显示为「CH4KHO-canvas 画布」，Web 版与本地 CLI 版同步生效。
+2. **在线素材标签**：画布左侧面板新增「在线素材」标签，接入 Civitai 公开接口。
+   - 打开画布侧栏即可浏览当前热门作品，按底座模型（baseModel）自动分组。
+   - 点击图片查看提示词：优先读取作品公开元信息；未公开时按作品使用的模型版本反查生成参数与提示词。
+   - 「复刻到画布」把提示词作为文本节点插入画布，并把原图下载到本地资产目录。
+   - 自动更新：每 1 小时刷新一次，也可点侧栏的刷新按钮手动更新；缓存失败时保留上一次成功的数据。
+3. **数据本地化**：作品、渠道凭据、缓存与生成图片都保存在本机，不上传项目数据。生成图片使用资产目录，删除操作仅涉及本地资产，不触碰设备上的其他文件。
+4. **跟随项目地址更新**：提供同步脚本，从配置的远端拉取最新源码、安装依赖并重建，全部为拉取（只读远端），不上传本地数据。
 
-<table>
-  <tr>
-    <td width="190" align="center">
-      <a href="https://kunrouai.com/?utm_source=infinite-canvas" target="_blank" rel="noopener noreferrer"><img src="assets/kunrouai.svg" width="163" alt="坤肉AI"></a>
-    </td>
-    <td>
-      <a href="https://kunrouai.com/?utm_source=infinite-canvas" target="_blank" rel="noopener noreferrer">坤肉AI</a> 是一站式 AI 视觉创作平台，集 AI 生图、视频生成、多人协作画布及 Agent/MCP 连接于一体，适合个人创作与团队协作，同时面向企业提供源码出售及私有化部署服务，欢迎企业咨询合作！另有 <a href="https://api.kunrouai.com/?utm_source=infinite-canvas" target="_blank" rel="noopener noreferrer">API 开放平台</a>，提供丰富的 AI 模型 API 接口，支持快速接入与集成，欢迎开发者及企业对接合作！
-    </td>
-  </tr>
-  <tr>
-    <td width="190" align="center">
-      <a href="https://go.apimart.ai/gh-infinite-canvas" target="_blank" rel="noopener noreferrer"><img src="assets/apimart.png" width="163" alt="APIMart"></a>
-    </td>
-    <td>
-      感谢 <strong><a href="https://go.apimart.ai/gh-infinite-canvas" target="_blank" rel="noopener noreferrer">APIMart</a></strong> 赞助了本项目！<strong><a href="https://go.apimart.ai/gh-infinite-canvas" target="_blank" rel="noopener noreferrer">APIMart</a></strong> 是专注 AI 图片/视频生成的低价 API 平台，GPT-Image-2 低至 <strong>$0.006/张</strong>，<strong>1 美元</strong>可出图 <strong>160+ 张</strong>。图片、视频一套异步 API 通吃，提交任务拿 ID、回调取结果，跑批万张不超时、换模型不改代码。按量付费、无月费，通过 <strong><a href="https://go.apimart.ai/gh-infinite-canvas" target="_blank" rel="noopener noreferrer">此注册链接</a></strong> 注册即可开用。
-    </td>
-  </tr>
-  <tr>
-    <td width="190" align="center">
-      <a href="https://www.atlascloud.ai/zh?utm_source=github&utm_medium=link&utm_campaign=infinite-canvas" target="_blank" rel="noopener noreferrer"><img src="assets/atlascloud.svg" width="163" alt="Atlas Cloud"></a>
-    </td>
-    <td>
-      <a href="https://www.atlascloud.ai/zh?utm_source=github&utm_medium=link&utm_campaign=infinite-canvas" target="_blank" rel="noopener noreferrer">Atlas Cloud</a> is a full-modal AI inference platform that gives developers a single AI API to access video generation, image generation, and LLM APIs. Instead of managing multiple vendor integrations, you connect once and get unified access to 300+ curated models across all modalities. Check out <a href="https://www.atlascloud.ai/console/coding-plan" target="_blank" rel="noopener noreferrer">Atlas Cloud's new coding plan promotion</a> for more budget-friendly API access.
-    </td>
-  </tr>
-  <tr>
-    <td width="190" align="center">
-      <a href="https://metaso.cn/minimax-h3/?s=infinite" target="_blank" rel="noopener noreferrer"><img src="assets/metaso.jpg" width="163" alt="秘塔科技"></a>
-    </td>
-    <td>
-      <strong>MiniMax H3 视频生成 API｜秘塔科技</strong> 秘塔科技提供高性价比的 MiniMax H3 视频生成服务：视频生成 1 分钱一秒，8000 张 GPU 支撑服务，<strong>768P 低至 0.01 元/秒，1080P 低至 0.016 元/秒</strong>。支持直出 30 秒视频，API 兼容 <strong>OpenAI 协议</strong>，同时支持 <strong>ComfyUI</strong>，比本地部署还便宜。 🎁 通过 <a href="https://metaso.cn/minimax-h3/?s=infinite" target="_blank" rel="noopener noreferrer">专属链接注册</a>，即可享受赠送额度及专属优惠。
-    </td>
-  </tr>
-  <tr>
-    <td width="190" align="center">
-      <a href="https://88api.net/sign-up?aff=zbs9" target="_blank" rel="noopener noreferrer"><img src="assets/88api.png" height="80" alt="88API"></a>
-    </td>
-    <td>
-      <strong>88API｜无限画布 深度优化分支</strong>
-      让主流模型能力结合得更紧密，内置海量提示词、满参满血！
-      🎨&nbsp;支持 GPT-Image、Gemini、Grok 等图片模型；原生 124K 全部同价！
-      🎬&nbsp;支持 Seedance、H3、Kling、Wan、Grok、Veo、omni 等视频模型；
-      🎙️&nbsp;支持 Whisper、TTS、STT 等语音能力。
-      从文案、出图、改图，到视频生成与配音，一张画布串联完整创作链路。不只是模型聚合，更让不同模型在同一工作流中真正协同。👉&nbsp;立即体验 🎁&nbsp;通过 <a href="https://88api.net/sign-up?aff=zbs9" target="_blank" rel="noopener noreferrer">无限画布专属链接注册</a>，即可赠送额度及专属优惠。
-    </td>
-  </tr>
-  <tr>
-    <td width="190" align="center">
-      <a href="https://www.infistar.cc/register?aff=4X3V9NA9&ref_source=link" target="_blank" rel="noopener noreferrer"><img src="assets/infistar.png" width="163" alt="无限星河AI"></a>
-    </td>
-    <td>
-      <strong>无限画布 × 无限星河AI｜内置原生画布 · 全能多模态 API</strong> 💡 原生集成，即点即用： 无限星河AI 已原生上架无限画布！同时提供低至官方 1 折的稳定 API 中转服务，模型倍率与调用明细全程透明。 🎨 多模态生图/生视频： 完美适配 Seedance、FLUX、Midjourney、Sora、Runway、Luma、可灵（Kling）等顶级图片与视频大模型。 🧠 全系语言模型： 覆盖 OpenAI、Claude、Gemini、Grok、DeepSeek、Qwen、GLM 等国内外主流模型，兼容 OpenAI 标准接口。 ⚡ 动态调度： 多路供应保障高可用，拒绝断连。 🎁 专属福利： 通过 <a href="https://www.infistar.cc/register?aff=4X3V9NA9&ref_source=link" target="_blank" rel="noopener noreferrer">专属链接</a> 注册，立享赠送额度/专属折扣/首充权益！
-    </td>
-  </tr>
-  <tr>
-    <td width="190" align="center">
-      <a href="https://www.compshare.cn/video-studio?ytag=GPU_YY_YX_git_infinite-canvas" target="_blank" rel="noopener noreferrer"><img src="assets/compshare.svg" width="163" alt="优云智算"></a>
-    </td>
-    <td>
-      <strong>H3 视频生成 API｜优云智算</strong> 优云智算提供高性价比的 H3 视频生成服务，涵盖<strong>文生视频、首尾帧及全能参考</strong>。支持最长 <strong>30s</strong> 视频、<strong>4K</strong> 画质，<strong>768P 仅 0.08 元/秒</strong>。支持 API 调用、企业高并发、自助开票。 🎁 通过 <a href="https://www.compshare.cn/video-studio?ytag=GPU_YY_YX_git_infinite-canvas" target="_blank" rel="noopener noreferrer">无限画布专属链接注册</a>，即可领取免费赠送额度。
-    </td>
-  </tr>
-  <tr>
-    <td width="190" align="center">
-      <a href="https://www.packyapi.com/register?aff=34VV" target="_blank" rel="noopener noreferrer"><img src="assets/packycode.png" width="163" alt="PackyCode"></a>
-    </td>
-    <td>
-      <strong>无限画布 × PackyCode｜稳定高效的 API 中转服务商</strong>
-      💡&nbsp;PackyCode 是一家稳定、高效的 API 中转服务商，提供 Claude Code、Codex、Gemini 等多种中转服务，让 AI 编程成为真正的生产力工具。
-      ⚡&nbsp;稳定高效： 具备自动故障转移、智能路由和无限并发等多种功能，保障调用稳定可靠。
-      🎁&nbsp;专属福利： 通过 <a href="https://www.packyapi.com/register?aff=34VV" target="_blank" rel="noopener noreferrer">专属链接</a> 注册，立即开始使用！
-    </td>
-  </tr>
-  <tr>
-    <td width="190" align="center">
-      <a href="https://heyroute.ai/basketikun" target="_blank" rel="noopener noreferrer"><img src="assets/heyroute.svg" width="163" alt="HeyRoute"></a>
-    </td>
-    <td>
-      <strong>无限画布 × HeyRoute｜全能多模态 API 服务商</strong>
-      💡&nbsp;HeyRoute 深度接入无限画布，将创意构思、图片生成、视频制作与内容开发融为一体，让每个灵感都能快速落地。
-      🎨&nbsp;多模态创作能力： 支持 AI 生图、生视频、图像编辑及内容生成，兼容 Seedance、MiniMax-H3、Image-2、Grok Video、Flux Klein、Gemini 等主流模型。
-      🧠&nbsp;丰富模型生态： 覆盖 OpenAI、Claude、Gemini、Grok、DeepSeek、Qwen、GLM 等语言模型，并兼容 OpenAI 标准接口。
-      ⚡&nbsp;稳定高效调用： 支持多模型、多线路灵活调度，调用记录清晰透明，满足日常创作、应用开发与批量生产需求。
-      🎁&nbsp;专属福利： 通过 <a href="https://heyroute.ai/basketikun">专属链接</a> 注册，即可领取新用户 15 美元试用额度！
-    </td>
-  </tr>
-</table>
+## 本地部署
 
-## 核心功能
+需要 Node.js 22 或更高版本。
 
-- 无限画布：多画布项目、节点拖拽缩放、连线、小地图、撤销重做、导入导出。
-- AI 创作：使用你配置的模型渠道，支持文生图、图生图、参考图编辑、文本问答、音频和视频生成。
-- 画布助手：围绕选中节点和上游节点对话、生图，并把结果插回画布。
-- MCP 画布工具：CLI 本地版向 Codex、Claude Code 等外部 Agent 开放画布操作；右侧聊天使用渠道文本模型直接调用同一套工具。
-- Codex App 插件：安装后会自动注册 MCP 并启动本地版画布。
-- 插件系统内置插件市场，可一键安装、更新和管理插件，也支持上传插件包。开发自己的工作台页面、导航、布局或画布节点，可从[最小插件模板](plugins/template/)开始。
-- 自定义接口调用：可自定义生图 / 视频接口的调用方式，灵活适配各类中转站与自建服务。
-- 提示词库：内置 7 个开源提示词来源并支持自定义标准 JSON 来源，由浏览器直连拉取并缓存在本地。
+### 方式一：本地 CLI 版（推荐）
 
-完整功能说明见 [功能介绍](apps/docs/content/docs/overview/features.mdx)。
+功能完整，作品与渠道凭据保存在本机目录，支持 MCP 让外部 AI 助手操作画布。
 
-如果你在为担心没有合适的生图API来发愁，可以查看该免费生图项目：[chatgpt2api](https://github.com/basketikun/chatgpt2api)
+下载源码后在项目根目录执行：
 
-## 快速开始
+```bash
+corepack pnpm install --frozen-lockfile
+corepack pnpm dev
+```
 
-项目提供两种运行方式：
+启动后打开终端显示的地址（默认 `http://localhost:17371`）。作品默认保存在 `~/.infinite-canvas/workspace`，可用 `--data-dir` 指定其他目录。
 
-- **CLI 本地版（推荐）**：功能完整，作品和渠道凭据保存在本机目录，支持插件命令行管理，并可通过 MCP 让 Codex、Claude Code 等 AI 助手操作画布。
-- **纯 Web 版**：纯静态站点，数据保存在浏览器，不支持外部 AI 助手连接，适合部署静态站点或做二次开发。
-- **桌面版**：用 Electron 窗口打开 CLI 本地版，功能与 CLI 相同，适合自行构建后分发。项目不提供桌面版安装包，需要自己构建。
-
-### 本地启动
-
-> CLI 本地版仅适用于个人在本机使用，请不要部署到服务器或开放给他人访问。本地版没有登录保护，开放后任何能访问的人都可以查看作品、使用你的模型密钥，并在这台电脑上运行代码。需要多人访问请二次开发或者部署纯 Web 版。
-
-需要 Node.js 22 或更高版本：
+也可直接使用原作者发布的包启动（不含本分支新增功能）：
 
 ```bash
 npx -y @basketikun/infinite-canvas@latest serve --open
 ```
 
-启动后打开终端显示的地址（默认 `http://localhost:17371`），作品默认保存在 `~/.infinite-canvas/workspace`，可用 `--data-dir` 指定其他目录。连接 AI 助手请在页面「设置 → Agent配置」中复制 MCP 配置。
+### 方式二：纯 Web 版
 
-### 本地开发
-
-```bash
-git clone git@github.com:basketikun/infinite-canvas.git
-cd infinite-canvas
-pnpm install --frozen-lockfile
-pnpm dev --open
-```
-
-默认启动 CLI 本地工作台，支持源码热更新，无需先构建。桌面版使用 `pnpm dev:desktop`，与 CLI 共用工作区和插件；纯 Web 使用 `pnpm dev:web`。CLI 选项与数据目录见 [本地开发文档](apps/docs/content/docs/development/local-development.mdx)。
-
-### 构建桌面版
+数据保存在浏览器本地，适合静态托管或二次开发：
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm build:desktop
+corepack pnpm install --frozen-lockfile
+corepack pnpm dev:web
 ```
 
-会为当前系统和架构打包应用到 `apps/desktop/dist/`，与 CLI 共用 `~/.infinite-canvas/workspace` 工作区。签名、安装程序和自动更新需要自行处理，详见 [桌面版说明](apps/desktop/README.md)。
+构建产物在 `apps/web/dist`。
 
-### Docker 运行（纯 Web 版）
+## 跟随项目地址更新
 
 ```bash
-git clone git@github.com:basketikun/infinite-canvas.git
-cd infinite-canvas
-docker compose up -d
+node scripts/sync-upstream.mjs
 ```
 
-运行后默认端口3000，可访问 `http://localhost:3000`。
+默认拉取 `origin/main`，随后执行依赖安装和 Web 构建。可指定远端与分支：
 
-首次打开后进入右上角配置，填入自己的 OpenAI 兼容 `Base URL` 和 `API Key`。
+```bash
+node scripts/sync-upstream.mjs --remote=origin --branch=main
+```
 
-如果默认的OpenAI接口调用方式与您的API不同，可自定义生图/视频脚本调用。
+只拉代码不重建：
 
-## 效果展示
+```bash
+node scripts/sync-upstream.mjs --no-install
+```
 
-<table width="100%">
-  <tr>
-    <td width="50%"><img src="https://i.ibb.co/TDFvGWDT/image.png" alt="image" border="0"></td>
-    <td width="50%"><img src="https://i.ibb.co/zVwJq3YS/image.png" alt="image" border="0"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="https://i.ibb.co/PvY3qhhK/image.png" alt="image" border="0"></td>
-    <td width="50%"><img src="https://i.ibb.co/7D04LwN/image.png" alt="image" border="0"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="https://i.ibb.co/bj30FtS5/5.png" alt="5" border="0"></td>
-    <td width="50%"><img src="https://i.ibb.co/hxRvjw51/image.png" alt="image" border="0"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="https://i.ibb.co/jkWsF8q1/image.png" alt="image" border="0"></td>
-    <td width="50%"><img src="https://i.ibb.co/XrnfXHx7/image.png" alt="image" border="0"></td>
-  </tr>
-</table>
+脚本只执行 `git fetch` + `git merge --ff-only` + 本地安装/构建，不会推送或上传任何本地数据。若本地有未在版本控制中的改动，先处理冲突再合并。
 
-## 联系方式
+## 数据与安全说明
 
-项目定制二次开发需求 / 生图 API 需求可联系。
+- 项目数据（画布、资产、缓存、配置）保存在本机，不随同步脚本上传；同步脚本仅从远端拉取源码。
+- 在线素材通过统一的 network 适配层访问：本地版经本地服务代理转发，纯 Web 版由浏览器直连。API Key 等渠道凭据不会随素材请求发送。
+- 生成图片与复刻图片存入本地资产目录。界面中的删除操作只移除本项目资产记录与对应本地文件，不影响设备上的其他数据。
+- 源码已检查：未发现把 API Key 外发到第三方、硬编码密钥或隐蔽后门。调用脚本由用户自行管理，导入第三方脚本时请自行审阅其内容。
+- 本地版无登录保护，仅在本机使用，不要绑定到公网地址或开放给他人访问。
 
-邮箱：1844025705@qq.com · QQ：1844025705
+## 在线素材数据来源
 
-## 赞助支持
+- Civitai 公开接口：`https://civitai.com/api/v1/images`、`https://civitai.com/api/v1/model-versions/{id}`
+- 仅读取公开可访问的作品与元信息，按网站返回的底座模型字段自动分组。
+- 素材版权归原作者所有，复刻仅用于本地创作参考。
 
-本项目长期开放广告赞助合作，欢迎品牌 / 产品投放，你的支持是持续更新的动力！
+## 目录结构
 
-有广告赞助意向请通过上方联系方式沟通。
+```
+apps/web/            纯 Web 入口
+apps/cli/            本地 CLI 版入口
+packages/workbench/  共用工作台页面、组件与服务
+plugins/             工作台插件
+scripts/sync-upstream.mjs  跟随项目地址更新脚本
+```
 
-## 社区支持
+在线素材相关代码：
+- `packages/workbench/src/services/api/online-assets.ts`：Civitai 拉取、解析、缓存与提示词反查
+- `packages/workbench/src/components/canvas/side-panel/online-assets.tsx`：画布侧栏「在线素材」标签
 
-学 AI，上 L 站：[LinuxDO](https://linux.do/)
+## 许可证
 
-点击链接加入群聊【开源无限画布(2群)】：https://qm.qq.com/q/HRt2kUnYiG
-
-## 开源协议
-
-本项目使用 [MIT License](LICENSE)。任何人都可以免费使用、复制、修改、分发、再授权和商业使用本项目，也可以用于闭源产品。
-
-## Star History
-
-<a href="https://www.star-history.com/?repos=basketikun%2Finfinite-canvas&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=basketikun/infinite-canvas&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=basketikun/infinite-canvas&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=basketikun/infinite-canvas&type=date&legend=top-left" />
- </picture>
-</a>
+MIT。原作者 [basketikun/infinite-canvas](https://github.com/basketikun/infinite-canvas) 的署名与页面标识按原协议保留。
