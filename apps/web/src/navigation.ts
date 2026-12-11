@@ -3,7 +3,7 @@ import { FileText, Images, Maximize2, MessageSquare } from "lucide-react";
 export const navigationTools = [
     {
         slug: "canvas",
-        label: "画布",
+        label: "CH4KHO-canvas 画布",
         icon: Maximize2,
     },
     {
