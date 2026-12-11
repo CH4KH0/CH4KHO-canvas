@@ -1,4 +1,4 @@
-import { Copy, FileText, FolderPlus, X } from "lucide-react";
+import { Copy, ExternalLink, FileText, FolderPlus, X } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { Dialog } from "radix-ui";
 import { Button } from "@infinite-canvas/plugin-sdk/ui/button";
@@ -10,10 +10,12 @@ type PromptDetailDialogProps = {
     onClose: () => void;
     onCopy: (prompt: string) => void;
     onSaveAsset?: (prompt: Prompt) => void;
+    saveLabel?: string;
+    sourceUrl?: string;
     container?: HTMLElement | null;
 };
 
-export function PromptDetailDialog({ prompt: selected, onClose, onCopy, onSaveAsset, container: parent }: PromptDetailDialogProps) {
+export function PromptDetailDialog({ prompt: selected, onClose, onCopy, onSaveAsset, saveLabel = "加入我的资产", sourceUrl, container: parent }: PromptDetailDialogProps) {
     const [closing, setClosing] = useState<{ prompt: Prompt; container?: HTMLElement | null } | null>(null);
     const prompt = selected ?? closing?.prompt;
     const container = selected ? parent : closing?.container;
@@ -75,7 +77,8 @@ export function PromptDetailDialog({ prompt: selected, onClose, onCopy, onSaveAs
                         </div>
                         <div className="flex shrink-0 flex-wrap gap-2 pt-4">
                             <Button size="sm" type="button" onClick={() => onCopy(prompt.prompt)}><Copy className="size-4" />复制提示词</Button>
-                            {onSaveAsset && <Button type="button" size="sm" variant="outline" onClick={() => onSaveAsset(prompt)}><FolderPlus className="size-4" />加入我的资产</Button>}
+                            {sourceUrl && <a href={sourceUrl} target="_blank" rel="noopener noreferrer"><Button type="button" size="sm" variant="outline"><ExternalLink className="size-4" />查看来源</Button></a>}
+                            {onSaveAsset && <Button type="button" size="sm" variant="outline" onClick={() => onSaveAsset(prompt)}><FolderPlus className="size-4" />{saveLabel}</Button>}
                         </div>
                     </div>
                 </Dialog.Content>
