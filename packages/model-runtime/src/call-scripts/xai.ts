@@ -48,7 +48,18 @@ const result = await utils.http.post(
 if (result.error) {
     throw new Error("image request failed");
 }
-return result.data.map(({ url }) => ({ url }));`),
+// [CH4KHO] 兼容中转网关忽略 response_format、只回 b64_json 的情况：grok-imagine 默认格式与 gpt-image 相反。
+return result.data.map((item) => {
+    if (typeof item === "string") return item;
+    const url = item?.url ?? item?.dataUrl ?? item?.image_url ?? item?.image?.url;
+    if (typeof url === "string") return { url };
+    const b64 = item?.b64_json ?? item?.data ?? item?.base64;
+    if (typeof b64 === "string") {
+        const mime = b64.startsWith("iVBOR") ? "image/png" : "image/jpeg";
+        return "data:" + mime + ";base64," + b64;
+    }
+    return {};
+});`),
 };
 
 export const xaiScripts: CallScript[] = [imageScript, createVideoProtocolScript(

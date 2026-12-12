@@ -59,6 +59,14 @@
 - 改动：只在 `quality` 为 `low`/`medium`/`high` 时写入请求体；`auto` 或其他值一律省略，与 `openai.ts` 的白名单写法一致。
 - 重放：官方更新后对照这一段替换 `if (options.quality) { data.quality = options.quality; }`，避免上游 400。
 - 说明：`grok-imagine-image-quality` 模型不接受 `quality: "auto"`，画布里选「自动 · 4k」时会把 `auto` 原样发给上游触发 `status_code=400`。省略该字段由模型用默认质量即可。
+- 提交：`5486947`。
+
+### 8. Grok 生图返回格式兼容 b64_json
+
+- 官方文件：`packages/model-runtime/src/call-scripts/xai.ts`（`grok-image` 脚本的 `source`）。
+- 改动：`return result.data.map(({url}) => ({url}))` 换成逐项解析，依次接受 `url` / `dataUrl` / `image_url` / `image.url` / `b64_json` / `data` / `base64`；base64 统一补成 `data:image/...;base64,` 前缀（PNG 魔数 `iVBOR` 判 png，其余 jpeg）。
+- 重放：官方更新后用本段替换返回映射，避免中转网关忽略 `response_format: "url"` 只回 `b64_json` 时画布报 `MODEL_RESULT_MISSING`。
+- 说明：日志显示 API 已扣费成功（17–23s），但画布显示「未能读取生成结果」；原因是脚本只取 `url`，网关实际回 `b64_json`，被 `normalizePluginImages` 过滤成空数组。grok-imagine 默认返回格式与 gpt-image 相反，见 [CLIProxyAPI issue #7048](https://github.com/router-for-me/CLIProxyAPI/issues/7048) 与 [xAI 图像生成文档](https://docs.x.ai/developers/model-capabilities/images/generation)。该补丁不影响 `openai.ts` 的 gpt-image 流程。
 - 提交：随本次修复提交。
 
 ## 数据安全边界
