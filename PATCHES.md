@@ -61,12 +61,14 @@
 - 说明：`grok-imagine-image-quality` 模型不接受 `quality: "auto"`，画布里选「自动 · 4k」时会把 `auto` 原样发给上游触发 `status_code=400`。省略该字段由模型用默认质量即可。
 - 提交：`5486947`。
 
-### 8. Grok 生图返回格式兼容 b64_json
+### 8. Grok 生图返回格式兼容 b64_json，避开图片直链超时
 
 - 官方文件：`packages/model-runtime/src/call-scripts/xai.ts`（`grok-image` 脚本的 `source`）。
-- 改动：`return result.data.map(({url}) => ({url}))` 换成逐项解析，依次接受 `url` / `dataUrl` / `image_url` / `image.url` / `b64_json` / `data` / `base64`；base64 统一补成 `data:image/...;base64,` 前缀（PNG 魔数 `iVBOR` 判 png，其余 jpeg）。
-- 重放：官方更新后用本段替换返回映射，避免中转网关忽略 `response_format: "url"` 只回 `b64_json` 时画布报 `MODEL_RESULT_MISSING`。
-- 说明：日志显示 API 已扣费成功（17–23s），但画布显示「未能读取生成结果」；原因是脚本只取 `url`，网关实际回 `b64_json`，被 `normalizePluginImages` 过滤成空数组。grok-imagine 默认返回格式与 gpt-image 相反，见 [CLIProxyAPI issue #7048](https://github.com/router-for-me/CLIProxyAPI/issues/7048) 与 [xAI 图像生成文档](https://docs.x.ai/developers/model-capabilities/images/generation)。该补丁不影响 `openai.ts` 的 gpt-image 流程。
+- 改动：
+  1. 请求体把 `response_format: "url"` 改为 `response_format: "b64_json"`，让网关直接回 base64，服务端不必再下载图片直链。
+  2. 返回映射从 `return result.data.map(({url}) => ({url}))` 换成逐项解析，依次接受 `url` / `dataUrl` / `image_url` / `image.url` / `b64_json` / `data` / `base64`；base64 统一补成 `data:image/...;base64,` 前缀（PNG 魔数 `iVBOR` 判 png，其余 jpeg）。
+- 重放：官方更新后对照本段替换请求体里的 `response_format` 与返回映射，两处缺一不可。
+- 说明：真正病根是网关返回的图片 url 域名 `imgen.x.ai` 在本机直连超时——任务快照里 `upstream` 显示 status 200、url 确实存在，但服务端 `execute.ts` 的 `saveMedia` 在 `fetch(url)` 处卡住，落入 `MODEL_RESULT_MISSING`，画布才显示「未能读取生成结果」。实测同一网关加 `response_format: "b64_json"` 后直接返回 125992 字符的 JPEG base64，无需访问 `imgen.x.ai`。返回映射兼容保留，用于网关忽略 `response_format` 的兜底。该补丁不影响 `openai.ts` 的 gpt-image 流程。
 - 提交：随本次修复提交。
 
 ## 数据安全边界

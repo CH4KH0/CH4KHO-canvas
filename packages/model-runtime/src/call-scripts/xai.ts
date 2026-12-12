@@ -15,7 +15,8 @@ const data = {
     model,
     prompt,
     n: options.count,
-    response_format: "url",
+    // [CH4KHO] imgen.x.ai 的图片直链在国内网络下超时；让网关直接回 base64，避免服务端二次下载。
+    response_format: "b64_json",
 };
 if (options.ratio) {
     data.aspect_ratio = options.ratio;
