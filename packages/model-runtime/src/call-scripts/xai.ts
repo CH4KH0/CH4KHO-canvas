@@ -23,8 +23,9 @@ if (options.ratio) {
 if (options.resolution) {
     data.resolution = options.resolution.toLowerCase();
 }
-if (options.quality) {
-    data.quality = options.quality;
+const quality = ["low", "medium", "high"].includes(options.quality) ? options.quality : undefined;
+if (quality) {
+    data.quality = quality;
 }
 if (images.length) {
     const references = [];

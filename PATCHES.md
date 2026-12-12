@@ -53,6 +53,14 @@
 - 说明：任务实际已完成但节点仍停在“生成中”时，基于最新文档把节点收敛为 success / error，避免必须重新进入画布才显示图片。触发走 `session.on("document.committed")`；官方写回路径在 `use-canvas-tasks.ts` 的 `publish()` → `updateDocument()`，会发出该事件。
 - 提交：`a4df7a3`
 
+### 7. Grok 生图 quality 参数白名单
+
+- 官方文件：`packages/model-runtime/src/call-scripts/xai.ts`（`grok-image` 脚本的 `source`）。
+- 改动：只在 `quality` 为 `low`/`medium`/`high` 时写入请求体；`auto` 或其他值一律省略，与 `openai.ts` 的白名单写法一致。
+- 重放：官方更新后对照这一段替换 `if (options.quality) { data.quality = options.quality; }`，避免上游 400。
+- 说明：`grok-imagine-image-quality` 模型不接受 `quality: "auto"`，画布里选「自动 · 4k」时会把 `auto` 原样发给上游触发 `status_code=400`。省略该字段由模型用默认质量即可。
+- 提交：随本次修复提交。
+
 ## 数据安全边界
 
 - 项目数据、API Key、生成图片只在本地：`workspace/`、浏览器 localforage、本地模型配置。
