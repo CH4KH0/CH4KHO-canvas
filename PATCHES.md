@@ -37,7 +37,8 @@
 - 官方文件改动：`packages/workbench/src/pages/canvas/project.tsx`（仅 2 行：import + 注册，均带 `[CH4KHO]` 标记）
 - 重放：官方更新后只需在 `project.tsx` 的 `registerCanvasNodeMenus` 注册处补回那两行，其余逻辑在新文件内无需改动。
 - 说明：多选节点右键，以最后选中的节点为基准，提供左/右/顶/底对齐、横向/纵向分布、统一尺寸。
-- 提交：`a4df7a3`
+- 注意：`contribute()` 的 id 必须以宿主插件前缀 `builtin:` 开头（见 `plugin-sdk/src/runtime/registry.ts` 的 `contribute` 校验），否则抛 `PLUGIN_INVALID` 导致整个画布挂载失败。本补丁用 `builtin:ch4kho-canvas-align-menus`；菜单项自身的 id 无前缀要求。
+- 提交：`a4df7a3`；修复贡献点前缀的提交紧随本次修复。
 
 ### 5. 项目文档重写
 

@@ -49,9 +49,9 @@ function distributeOps(selected: Node[], base: Node, axis: "x" | "y", size: "wid
 
 export function registerCh4khoAlignMenus(session: CanvasSession) {
     return builtinPlugin.extensions.contribute(menus, {
-        id: "ch4kho:canvas-align-menus",
+        id: "builtin:ch4kho-canvas-align-menus",
         value: {
-            id: "ch4kho:canvas-align-menus",
+            id: "builtin:ch4kho-canvas-align-menus",
             locations: ["canvas.nodeContext"],
             transform: ({ ctx, canvas, target, items }) => {
                 if (session.signal.aborted || canvas.projectId !== session.projectId || target.location !== "canvas.nodeContext") return items;
