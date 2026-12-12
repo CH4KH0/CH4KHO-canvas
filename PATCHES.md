@@ -37,6 +37,7 @@
 - 官方文件改动：`packages/workbench/src/pages/canvas/project.tsx`（仅 2 行：import + 注册，均带 `[CH4KHO]` 标记）
 - 重放：官方更新后只需在 `project.tsx` 的 `registerCanvasNodeMenus` 注册处补回那两行，其余逻辑在新文件内无需改动。
 - 说明：多选节点右键，以最后选中的节点为基准，提供左/右/顶/底对齐、横向/纵向分布、统一尺寸。
+- 提交：`a4df7a3`
 
 ### 5. 项目文档重写
 
@@ -48,7 +49,8 @@
 - 新增文件：`packages/workbench/src/lib/canvas/ch4kho-generation-refresh.ts`（带 `[CH4KHO]` 标记）。
 - 官方文件改动：`packages/workbench/src/pages/canvas/project.tsx`（仅 2 行：import + 调用，均带 `[CH4KHO]` 标记）。
 - 重放：官方更新后只需在 `project.tsx` 的画布 session 就绪处补回那两行；收敛逻辑在新文件内。官方若在 `CanvasSession` 接口改了事件名或 updateDocument 签名，按新 API 同步调整新文件即可。
-- 说明：任务实际已完成但节点仍停在“生成中”时，基于最新文档把节点收敛为 success / error，避免必须重新进入画布才显示图片。
+- 说明：任务实际已完成但节点仍停在“生成中”时，基于最新文档把节点收敛为 success / error，避免必须重新进入画布才显示图片。触发走 `session.on("document.committed")`；官方写回路径在 `use-canvas-tasks.ts` 的 `publish()` → `updateDocument()`，会发出该事件。
+- 提交：`a4df7a3`
 
 ## 数据安全边界
 
