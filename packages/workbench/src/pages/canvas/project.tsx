@@ -56,6 +56,8 @@ import { registerCanvasMediaImport } from "@workbench/lib/canvas/media-import";
 import { registerCanvasAssetInsert } from "@workbench/lib/canvas/asset-insert";
 import { registerCanvasNodeActions } from "@workbench/lib/canvas/node-actions";
 import { registerCanvasNodeMenus } from "@workbench/lib/canvas/node-menus";
+import { registerCh4khoAlignMenus } from "@workbench/lib/canvas/ch4kho-align"; // [CH4KHO] 右键对齐补丁
+import { useCh4khoGenerationRefresh } from "@workbench/lib/canvas/ch4kho-generation-refresh"; // [CH4KHO] 生图结果实时收敛补丁
 import { registerCanvasNodeCreation } from "@workbench/lib/canvas/node-creation";
 import { registerCanvasCreationMenus } from "@workbench/lib/canvas/node-creation-menus";
 import { bindHostActions, hostActions } from "@workbench/lib/canvas/host-actions";
@@ -212,6 +214,7 @@ function InfiniteCanvasPage({ project, session }: { project: CanvasProject; sess
     const [dropTargetGroupId, setDropTargetGroupId] = useState<string | null>(null);
     const [referencePickerNodeId, setReferencePickerNodeId] = useState<string | null>(null);
     const { stopConfirmation, setRunningNodeId, isGenerating, generationRequestsRef } = useNodeGeneration(session, { setDialogNodeId, capturePanel, setReferencePickerNodeId, setExpandedBatchNodeIds });
+    useCh4khoGenerationRefresh(session); // [CH4KHO] 生图结果实时收敛，避免停留在“生成中”须重进画布才显示。
     const imageEditors = useImageNodeEdits(session, setDialogNodeId);
     useImageNodeActions(session);
     useLayoutEffect(() => registerCanvasMediaImport(session, generationRequestsRef.current), [session, generationRequestsRef]);
@@ -222,6 +225,8 @@ function InfiniteCanvasPage({ project, session }: { project: CanvasProject; sess
         setContextMenu(null);
     }), [session]);
     useLayoutEffect(() => registerCanvasNodeMenus(session), [session]);
+    // [CH4KHO] 注册右键对齐/分布/统一尺寸补丁（实现在独立文件，官方更新重放只需此行）。
+    useLayoutEffect(() => registerCh4khoAlignMenus(session), [session]);
     useLayoutEffect(() => registerCanvasNodeCreation(session), [session]);
     useLayoutEffect(() => registerCanvasClipboard(session, (available) => { hasCanvasClipboard.current = available; }), [session]);
     useLayoutEffect(() => session.on("document.committed", () => {

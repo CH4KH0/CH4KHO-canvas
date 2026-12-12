@@ -1,0 +1,57 @@
+# CH4KHO 自定义补丁清单
+
+本项目基于原作者 [basketikun/infinite-canvas](https://github.com/basketikun/infinite-canvas) 的 v1.0.0（`d916904`）构建。
+官方后续升级时，按本清单逐个重放自定义功能，避免被官方源码覆盖。所有自定义改动统一带 `[CH4KHO]` 注释标记。
+
+## 基线
+
+- 官方基线提交：`d916904 refactor: 升级重构到 1.0 版本`
+- 同步脚本：`node scripts/sync-upstream.mjs`（只拉取远端公开源码，`--no-install` 可只看代码差异）
+- 建议升级流程：先 `git diff d916904..HEAD -- <下列官方文件>` 导出改动 → 同步官方新版 → 对照本清单重放 → 保留本地 workspace / API Key / 生成图片不动。
+
+## 自定义功能与落点
+
+### 1. 左侧导航画布入口改名
+
+- 官方文件：`apps/cli/ui/src/navigation.ts`、`apps/web/src/navigation.ts`
+- 改动：画布入口显示为「CH4KHO-canvas 画布」。
+- 提交：`c5a7b38`
+
+### 2. 跟随项目地址更新脚本
+
+- 新增文件：`scripts/sync-upstream.mjs`
+- 无官方文件改动。
+- 提交：`c5a7b38`
+
+### 3. 在线素材标签（Civitai）
+
+- 新增文件：
+  - `packages/workbench/src/services/api/online-assets.ts`（Civitai API 客户端与本地缓存）
+  - `packages/workbench/src/components/canvas/side-panel/online-assets.tsx`（侧栏面板）
+- 官方文件改动：`packages/workbench/src/components/canvas/builtin-side-tabs.tsx`（注册标签）
+- 提交：`6503abe`
+
+### 4. 右键对齐 / 分布 / 统一尺寸
+
+- 新增文件：`packages/workbench/src/lib/canvas/ch4kho-align.tsx`（全部逻辑，含 `[CH4KHO]` 标记）
+- 官方文件改动：`packages/workbench/src/pages/canvas/project.tsx`（仅 2 行：import + 注册，均带 `[CH4KHO]` 标记）
+- 重放：官方更新后只需在 `project.tsx` 的 `registerCanvasNodeMenus` 注册处补回那两行，其余逻辑在新文件内无需改动。
+- 说明：多选节点右键，以最后选中的节点为基准，提供左/右/顶/底对齐、横向/纵向分布、统一尺寸。
+
+### 5. 项目文档重写
+
+- 官方文件：`README.md`、`CHANGELOG.md`、`apps/docs/` 下文档。
+- 提交：`073ed8a` 及后续文档更新提交。
+
+### 6. 生图结果实时收敛补丁
+
+- 新增文件：`packages/workbench/src/lib/canvas/ch4kho-generation-refresh.ts`（带 `[CH4KHO]` 标记）。
+- 官方文件改动：`packages/workbench/src/pages/canvas/project.tsx`（仅 2 行：import + 调用，均带 `[CH4KHO]` 标记）。
+- 重放：官方更新后只需在 `project.tsx` 的画布 session 就绪处补回那两行；收敛逻辑在新文件内。官方若在 `CanvasSession` 接口改了事件名或 updateDocument 签名，按新 API 同步调整新文件即可。
+- 说明：任务实际已完成但节点仍停在“生成中”时，基于最新文档把节点收敛为 success / error，避免必须重新进入画布才显示图片。
+
+## 数据安全边界
+
+- 项目数据、API Key、生成图片只在本地：`workspace/`、浏览器 localforage、本地模型配置。
+- 同步脚本只 `git fetch + merge`，不上传任何本地数据。
+- 删除操作只作用于本地工作区内生成的图片，不涉及设备其他数据。
