@@ -24,18 +24,24 @@ export function useCh4khoGenerationRefresh(session: CanvasSession) {
             if (!nodes.some((node) => node.metadata?.status === "loading")) return;
 
             // 本地模式任务完成后 binding 可能残留在节点上，不能仅凭 binding 判定任务仍在运行。
-            // 是否收敛只看「已有媒体结果 + 无 loading 槽位」：真正在跑的节点还没结果，会被 hasNodeMedia 排除。
+            // 收敛判据：无未完成槽位，且有成功槽位（或天生无槽位但已有媒体结果）。
             const changed = nodes.map((node) => {
                 if (node.metadata?.status !== "loading") return node;
                 if (node.type !== CanvasNodeType.Image && node.type !== CanvasNodeType.Video && node.type !== CanvasNodeType.Audio) return node;
-                if (!hasNodeMedia(node)) return node;
+                const hasSlots = Boolean(node.metadata?.images || node.metadata?.texts);
+                // 无槽位且还没有媒体结果：可能真的还在跑（视频等），跳过。
+                if (!hasSlots && !hasNodeMedia(node)) return node;
                 const pendingSlot = node.metadata?.images?.some((image) => image.status === "loading") || node.metadata?.texts?.some((text) => text.status === "loading");
                 if (pendingSlot) return node;
+                // 全部槽位已终结：有成功槽位（或天生无槽位）收敛为 success，否则收敛为 error，避免永远卡在 loading。
+                const hasSuccessSlot = node.metadata?.images?.some((image) => image.status === "success") || node.metadata?.texts?.some((text) => text.status === "success");
+                const status = !hasSlots || hasSuccessSlot ? "success" as const : "error" as const;
+                const errorDetails = status === "success" ? undefined : node.metadata?.images?.find((image) => image.status === "error")?.errorDetails ?? node.metadata?.texts?.find((text) => text.status === "error")?.errorDetails ?? "生成失败";
                 const images = node.metadata?.images?.map((image) => image.status === "loading" ? { ...image, status: "error" as const } : image);
                 const texts = node.metadata?.texts?.map((text) => text.status === "loading" ? { ...text, status: "error" as const } : text);
                 // 清理本节点残留的任务绑定，避免下次挂载重复 restore 又把状态拉回 loading。
                 const tasks = node.metadata?.tasks?.filter((binding) => !isCanvasTaskBinding(session.projectId, node, binding));
-                return { ...node, metadata: { ...node.metadata, status: "success" as const, errorDetails: undefined, tasks, images, texts } };
+                return { ...node, metadata: { ...node.metadata, status, errorDetails, tasks, images, texts } };
             });
 
             if (changed.some((node, index) => node !== nodes[index])) {
