@@ -88,6 +88,14 @@
 - 说明：NanoBanana 文生图正常，但带大图参考时请求体变大，中转网关偶发 HTTP/2 `GOAWAY` 断连（500，`bad_response_body`）。这是瞬态断连，不是参数错误，重试一次通常即可恢复；对照成功快照确认同样大小的参考图本身能正常生成。
 - 提交：随本次修复提交。
 
+### 11. 画布粘贴改用原生 paste 事件
+
+- 官方文件：`packages/workbench/src/pages/canvas/clipboard.ts`、`packages/workbench/src/pages/canvas/project.tsx`。
+- 改动：`pasteSystemClipboard` 增加可选 `payload`（`{ files?, text? }`），有 payload 时直接导入、不再调用 `navigator.clipboard.read()`；`project.tsx` 新增 `window` 的 `paste` 监听，从 `clipboardData.items`/`files` 取图片、`getData("text/plain")` 取文本，输入框与可编辑区域跳过；Ctrl+V 只在画布内存剪贴板有内容时拦截，外部内容交给原生事件，另留 250ms 兜底回退到 `clipboard.read()`。
+- 重放：官方更新后把这两处按上述行为合并；`pasteSystemClipboard` 的 `payload` 分支和 `paste` 监听是新增代码，冲突时以粘贴事件优先、`clipboard.read()` 仅作回退。
+- 说明：`navigator.clipboard.read()` 需要 `clipboard-read` 权限且要求文档处于焦点，权限被拒或焦点不在页面时抛 `NotAllowedError`，被 `executeCommand` 包成 `PLUGIN_OPERATION_FAILED`，界面只显示「插件操作未完成」。粘贴事件自带 `DataTransfer`，无需权限，图片可直接落盘入画布。顺带把插件操作失败的底层原因带进提示，便于定位权限、解码或存储问题。
+- 提交：随本次修复提交。
+
 ## 数据安全边界
 
 - 项目数据、API Key、生成图片只在本地：`workspace/`、浏览器 localforage、本地模型配置。

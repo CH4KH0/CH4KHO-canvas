@@ -80,7 +80,7 @@ import { CanvasRefreshShell } from "@workbench/components/canvas/canvas-refresh-
 import { ConnectionCreateMenu, NodeCreateMenu, type PendingConnectionCreate } from "@workbench/components/canvas/canvas-create-menus";
 import { CanvasNodeType, type CanvasNodeData, type CanvasNodeMetadata, type Position } from "@infinite-canvas/shared/canvas/schema/canvas";
 import { type ConnectionHandle, type ContextMenuState, type SelectionBox, type ViewportTransform } from "@workbench/types/canvas";
-import { pasteSystemClipboard } from "./clipboard";
+import { pasteSystemClipboard, type ClipboardPayload } from "./clipboard";
 
 // Register built-in nodes in the shared registry once when the module loads.
 registerBuiltinNodes();
@@ -144,6 +144,7 @@ function InfiniteCanvasPage({ project, session }: { project: CanvasProject; sess
     const projectId = project.id;
     const containerRef = useRef<HTMLDivElement>(null);
     const hasCanvasClipboard = useRef(false);
+    const lastPasteEventAt = useRef(0);
     const previewRef = useRef<ReturnType<CanvasSession["beginPreview"]> | null>(null);
     const rafRef = useRef<number | null>(null);
     const nodeDraggingRef = useRef(false);
@@ -610,9 +611,10 @@ function InfiniteCanvasPage({ project, session }: { project: CanvasProject; sess
         }
     }, [commandOptions, session]);
 
-    const pasteClipboard = useCallback(async () => {
+    const pasteClipboard = useCallback(async (payload?: ClipboardPayload) => {
         try {
-            const position = getCanvasCenter!();
+            const position = getCanvasCenter?.();
+            if (!position) return;
             if (hasCanvasClipboard.current) {
                 const result = await hostActions.canvasPasteFromClipboard({ position });
                 session.signal.throwIfAborted();
@@ -621,7 +623,7 @@ function InfiniteCanvasPage({ project, session }: { project: CanvasProject; sess
                 if (first?.type === CanvasNodeType.Group) setDialogNodeId(null);
                 return;
             }
-            const kind = await pasteSystemClipboard(session, commandOptions.scope, position);
+            const kind = await pasteSystemClipboard(session, commandOptions.scope, position, payload);
             session.signal.throwIfAborted();
             if (kind === "text") {
                 setContextMenu(null);
@@ -630,7 +632,9 @@ function InfiniteCanvasPage({ project, session }: { project: CanvasProject; sess
         } catch (error) {
             if (session.signal.aborted) return;
             console.error("[canvas] clipboard paste", error);
-            void toast.error(getPluginErrorMessage(error), workbenchMessageOptions.error);
+            // 插件操作失败时带上底层原因，便于判断是权限、解码还是存储问题。
+            const cause = error instanceof PluginError && error.code === "PLUGIN_OPERATION_FAILED" && error.cause instanceof Error ? error.cause.message : "";
+            void toast.error(cause || getPluginErrorMessage(error), workbenchMessageOptions.error);
         }
     }, [commandOptions, getCanvasCenter, session]);
 
@@ -978,8 +982,16 @@ function InfiniteCanvasPage({ project, session }: { project: CanvasProject; sess
             }
 
             if (isModifierShortcut && !event.altKey && key === "v") {
-                event.preventDefault();
-                void pasteClipboard();
+                // 画布内复制的内容走内存剪贴板；外部内容优先交给原生 paste 事件，避免权限与焦点限制。
+                if (hasCanvasClipboard.current) {
+                    event.preventDefault();
+                    void pasteClipboard();
+                    return;
+                }
+                window.setTimeout(() => {
+                    if (Date.now() - lastPasteEventAt.current < 800) return;
+                    void pasteClipboard();
+                }, 250);
                 return;
             }
 
@@ -1009,6 +1021,28 @@ function InfiniteCanvasPage({ project, session }: { project: CanvasProject; sess
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [commandOptions, copySelectedNodes, nodeInfo, pasteClipboard, redoCanvas, selectedConnectionId, session, setConnecting, undoCanvas]);
+
+    useEffect(() => {
+        const handlePaste = (event: ClipboardEvent) => {
+            if (session.signal.aborted || event.defaultPrevented) return;
+            const target = event.target instanceof HTMLElement ? event.target : null;
+            // 输入框、文本编辑器里的粘贴保持原生行为。
+            if (target?.closest("input, textarea, select, [contenteditable='true']") || target?.isContentEditable) return;
+            lastPasteEventAt.current = Date.now();
+            const paste = event.clipboardData;
+            const files = Array.from(paste?.items ?? [])
+                .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
+                .map((item) => item.getAsFile())
+                .filter((file): file is File => Boolean(file));
+            if (!files.length) files.push(...Array.from(paste?.files ?? []).filter((file) => file.type.startsWith("image/")));
+            const text = paste?.getData("text/plain") ?? "";
+            if (!hasCanvasClipboard.current && !files.length && !text) return;
+            event.preventDefault();
+            void pasteClipboard({ files, text });
+        };
+        window.addEventListener("paste", handlePaste);
+        return () => window.removeEventListener("paste", handlePaste);
+    }, [pasteClipboard, session]);
 
     const handleConnectStart = useCallback(
         (event: ReactMouseEvent, nodeId: string, handleType: "source" | "target") => {
