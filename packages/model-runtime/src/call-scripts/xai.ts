@@ -33,7 +33,8 @@ if (images.length) {
     for (const source of images) {
         references.push({
             type: "image_url",
-            url: source.startsWith("blob:") ? await utils.toDataUrl(source) : source,
+            // [CH4KHO] 本地模式参考图是 asset:// 协议，网关不认；统一转成 data URL 再发。
+            url: /^https?:\/\//.test(source) ? source : await utils.toDataUrl(source),
         });
     }
     if (references.length === 1) {

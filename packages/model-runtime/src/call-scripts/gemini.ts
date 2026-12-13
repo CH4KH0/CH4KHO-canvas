@@ -43,7 +43,7 @@ if (!imageSize && size) {
 }
 const results = await Promise.all(
     Array.from({ length: count }, async () => {
-        const data = await utils.request({
+        const requestData = {
             method: "post",
             url:
                 root +
@@ -67,7 +67,21 @@ const results = await Promise.all(
                     },
                 },
             },
-        });
+        };
+        // [CH4KHO] 中转网关带参考图时偶发 HTTP/2 GOAWAY(500)，属于瞬态断连，重试一次即可恢复。
+        let data;
+        for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+                data = await utils.request(requestData);
+                break;
+            } catch (error) {
+                const status = error?.response?.status;
+                const text = JSON.stringify(error?.response?.data ?? error?.message ?? "");
+                const transient = status === 500 || status === 502 || status === 503 || status === 504 || /GOAWAY|ECONNRESET|socket hang up/i.test(text);
+                if (attempt === 1 || !transient) throw error;
+                await utils.sleep(800);
+            }
+        }
         if (data.error || data.promptFeedback?.blockReason) {
             throw new Error("image request failed");
         }

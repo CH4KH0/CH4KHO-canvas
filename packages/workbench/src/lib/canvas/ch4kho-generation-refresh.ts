@@ -23,25 +23,19 @@ export function useCh4khoGenerationRefresh(session: CanvasSession) {
             const nodes = doc.nodes;
             if (!nodes.some((node) => node.metadata?.status === "loading")) return;
 
-            // 仍有活动任务绑定的节点交给原生任务流程处理，不在此收敛。
-            const active = new Set<string>();
-            for (const node of nodes) {
-                const bindings = node.metadata?.tasks?.filter((binding) => isCanvasTaskBinding(session.projectId, node, binding));
-                for (const binding of bindings ?? []) {
-                    active.add(node.id);
-                    active.add(binding.sourceId);
-                }
-            }
-
+            // 本地模式任务完成后 binding 可能残留在节点上，不能仅凭 binding 判定任务仍在运行。
+            // 是否收敛只看「已有媒体结果 + 无 loading 槽位」：真正在跑的节点还没结果，会被 hasNodeMedia 排除。
             const changed = nodes.map((node) => {
-                if (active.has(node.id) || node.metadata?.status !== "loading") return node;
+                if (node.metadata?.status !== "loading") return node;
                 if (node.type !== CanvasNodeType.Image && node.type !== CanvasNodeType.Video && node.type !== CanvasNodeType.Audio) return node;
                 if (!hasNodeMedia(node)) return node;
                 const pendingSlot = node.metadata?.images?.some((image) => image.status === "loading") || node.metadata?.texts?.some((text) => text.status === "loading");
                 if (pendingSlot) return node;
                 const images = node.metadata?.images?.map((image) => image.status === "loading" ? { ...image, status: "error" as const } : image);
                 const texts = node.metadata?.texts?.map((text) => text.status === "loading" ? { ...text, status: "error" as const } : text);
-                return { ...node, metadata: { ...node.metadata, status: "success" as const, errorDetails: undefined, images, texts } };
+                // 清理本节点残留的任务绑定，避免下次挂载重复 restore 又把状态拉回 loading。
+                const tasks = node.metadata?.tasks?.filter((binding) => !isCanvasTaskBinding(session.projectId, node, binding));
+                return { ...node, metadata: { ...node.metadata, status: "success" as const, errorDetails: undefined, tasks, images, texts } };
             });
 
             if (changed.some((node, index) => node !== nodes[index])) {

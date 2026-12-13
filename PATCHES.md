@@ -51,7 +51,8 @@
 - 官方文件改动：`packages/workbench/src/pages/canvas/project.tsx`（仅 2 行：import + 调用，均带 `[CH4KHO]` 标记）。
 - 重放：官方更新后只需在 `project.tsx` 的画布 session 就绪处补回那两行；收敛逻辑在新文件内。官方若在 `CanvasSession` 接口改了事件名或 updateDocument 签名，按新 API 同步调整新文件即可。
 - 说明：任务实际已完成但节点仍停在“生成中”时，基于最新文档把节点收敛为 success / error，避免必须重新进入画布才显示图片。触发走 `session.on("document.committed")`；官方写回路径在 `use-canvas-tasks.ts` 的 `publish()` → `updateDocument()`，会发出该事件。
-- 提交：`a4df7a3`
+- 收敛判据（本地模式关键）：只看「节点已有媒体结果（`hasNodeMedia`）+ 没有仍为 loading 的图片/文本槽位」。**不能**用「是否存在 `metadata.tasks` 绑定」判断任务是否在跑——本地模式任务完成后 binding 会残留（`finish()` 仅在未中止时清理，批量任务还会把外层状态重算回 loading），早期版本因此把已完成节点永久跳过，导致「API 已成功、画布仍显示生成中、切界面才出现」。收敛时一并清掉本节点残留绑定，避免下次挂载重复 restore。
+- 提交：`a4df7a3`，残留绑定修复随本次提交。
 
 ### 7. Grok 生图 quality 参数白名单
 
@@ -69,6 +70,22 @@
   2. 返回映射从 `return result.data.map(({url}) => ({url}))` 换成逐项解析，依次接受 `url` / `dataUrl` / `image_url` / `image.url` / `b64_json` / `data` / `base64`；base64 统一补成 `data:image/...;base64,` 前缀（PNG 魔数 `iVBOR` 判 png，其余 jpeg）。
 - 重放：官方更新后对照本段替换请求体里的 `response_format` 与返回映射，两处缺一不可。
 - 说明：真正病根是网关返回的图片 url 域名 `imgen.x.ai` 在本机直连超时——任务快照里 `upstream` 显示 status 200、url 确实存在，但服务端 `execute.ts` 的 `saveMedia` 在 `fetch(url)` 处卡住，落入 `MODEL_RESULT_MISSING`，画布才显示「未能读取生成结果」。实测同一网关加 `response_format: "b64_json"` 后直接返回 125992 字符的 JPEG base64，无需访问 `imgen.x.ai`。返回映射兼容保留，用于网关忽略 `response_format` 的兜底。该补丁不影响 `openai.ts` 的 gpt-image 流程。
+- 提交：随本次修复提交。
+
+### 9. Grok 参考图本地协议转 data URL
+
+- 官方文件：`packages/model-runtime/src/call-scripts/xai.ts`（`grok-image` 脚本的 `source`）。
+- 改动：`images` 数组里参考图地址从「仅 `blob:` 转 data URL」改为「凡不是 `http(s)://` 的一律 `utils.toDataUrl(source)`」，把本地 `asset://` 图片转成网关可识别的 data URL。
+- 重放：官方更新后找到 `images: sources.map(...)` 的 `url:` 一行，按上述判断替换即可。视频脚本里的同款写法不在本问题范围，无需改。
+- 说明：本地模式参考图地址是 `asset://<collection>/<key>`（由 `execute.ts` 的 `sourceUrl()` 生成），网关不认这个协议，返回 400 `image_url must either be a base64-encoded image or a URL.`。`utils.toDataUrl` 内部能解析 asset 协议并读出真实图片字节。实测 64x64 纯红 PNG 以 data URL 发送，网关返回 `created,data,usage`。
+- 提交：随本次修复提交。
+
+### 10. Gemini/NanoBanana 网关瞬态断连自动重试
+
+- 官方文件：`packages/model-runtime/src/call-scripts/gemini.ts`（`gemini-image` 脚本的 `source`）。
+- 改动：图片请求的 `utils.request` 外包一层最多 2 次的重试；仅当错误是 HTTP 5xx 或错误文本含 `GOAWAY`/`ECONNRESET`/`socket hang up` 时重试，间隔 800ms，非瞬态错误照旧抛出。
+- 重放：官方更新后把图片 request 调用点替换为重试循环；`utils.sleep` 由 `script.ts` 提供。`video`、`text` 等其他脚本不动。
+- 说明：NanoBanana 文生图正常，但带大图参考时请求体变大，中转网关偶发 HTTP/2 `GOAWAY` 断连（500，`bad_response_body`）。这是瞬态断连，不是参数错误，重试一次通常即可恢复；对照成功快照确认同样大小的参考图本身能正常生成。
 - 提交：随本次修复提交。
 
 ## 数据安全边界
