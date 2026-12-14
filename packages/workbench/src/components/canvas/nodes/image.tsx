@@ -14,7 +14,7 @@ import { readNodeResource } from "@workbench/lib/canvas/node-registry";
 import { canvasThemes } from "@workbench/lib/canvas-theme";
 import { useThemeStore } from "@workbench/stores/use-theme-store";
 import { useCanvasStore } from "@workbench/stores/canvas/use-canvas-store";
-import { loadImagePreview, previewUrlFor, subscribeImagePreviews, getImagePreviewRevision } from "@workbench/services/image-storage";
+import { loadImagePreview, previewUrlFor, readImageBlob, subscribeImagePreviews, getImagePreviewRevision } from "@workbench/services/image-storage";
 import { CanvasNodeBatchFrame } from "../canvas-node-batch-frame";
 import { buildImageSlotCopy, buildImageSlotRemoval, buildImageSlotSelection } from "./image-transactions";
 
@@ -29,6 +29,20 @@ export function ImageContent({ ctx }: CanvasNodeContentProps) {
     const info = showImageInfo && hasImage ? <ImageInfoBar node={node} /> : null;
     const [failedPreview, setFailedPreview] = useState<string>();
     useEffect(() => { if (hasImage) void loadImagePreview(resource.storageKey); }, [hasImage, resource?.storageKey]);
+    // 缩略图是静态首帧，GIF 节点改用原图 blob 以播放动图。
+    const isGif = hasImage && node.metadata?.mimeType === "image/gif";
+    const [gifUrl, setGifUrl] = useState<string>();
+    useEffect(() => {
+        if (!isGif || !resource?.storageKey) { setGifUrl(undefined); return; }
+        let url: string | undefined;
+        let canceled = false;
+        void readImageBlob(resource.storageKey, undefined).then((blob) => {
+            if (canceled) return;
+            url = URL.createObjectURL(blob);
+            setGifUrl(url);
+        }).catch(() => undefined);
+        return () => { canceled = true; if (url) URL.revokeObjectURL(url); };
+    }, [isGif, resource?.storageKey]);
     const run = async (action: () => Promise<unknown>) => {
         try { await action(); } catch (error) {
             if (!ctx.scope.signal.aborted && !(error instanceof PluginError && ["PLUGIN_INACTIVE", "PLUGIN_SCOPE_CLOSED", "PLUGIN_PROJECT_CHANGED"].includes(error.code))) toast.error(getPluginErrorMessage(error), workbenchMessageOptions.error);
@@ -61,7 +75,7 @@ export function ImageContent({ ctx }: CanvasNodeContentProps) {
     const isBatchRoot = batchCount > 1;
     const primaryImageId = node.metadata?.primaryImageId || images[0]?.id;
     const primaryImage = images.find((image) => image.id === primaryImageId);
-    const primarySource = hasImage ? previewUrlFor(resource.storageKey) : undefined;
+    const primarySource = hasImage ? gifUrl ?? previewUrlFor(resource.storageKey) : undefined;
 
     let content;
     if (!isBatchRoot && node.metadata?.status === "loading") content = (

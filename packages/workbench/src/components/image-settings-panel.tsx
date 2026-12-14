@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import { Switch } from "@infinite-canvas/plugin-sdk/ui/switch";
 
 import { type CanvasTheme } from "@workbench/lib/canvas-theme";
-import { normalizeGenerationOptions, visibleOptions } from "@workbench/lib/generation-options";
+import { imageFormatOptions, normalizeGenerationOptions, supportsImageFormat, visibleOptions } from "@workbench/lib/generation-options";
 import { computeMediaSize, inferMediaRatio, inferMediaScale, mediaRatioOptions, mediaScaleOptions, parseAspectRatio, readMediaDimensions } from "@workbench/lib/media-size";
 import { ArrowLeftRight } from "lucide-react";
 import type { AiConfig } from "@workbench/stores/use-config-store";
@@ -23,7 +23,7 @@ export const imageScaleOptions = mediaScaleOptions.map((value) => ({ value, labe
 
 type ImageSettingsPanelProps = {
     config: AiConfig;
-    onConfigChange: (key: "quality" | "size" | "count" | "background", value: string) => void;
+    onConfigChange: (key: "quality" | "size" | "count" | "background" | "format", value: string) => void;
     theme: CanvasTheme;
     showTitle?: boolean;
     className?: string;
@@ -42,6 +42,9 @@ export function ImageSettingsPanel({ config, onConfigChange, theme, showTitle = 
     const dimensions = readMediaDimensions(activeSize, selectedScale, selectedRatio);
     const options = normalizeGenerationOptions(config.generationOptions);
     const qualityList = visibleOptions(options.quality.filter((option) => option.enabled), quality);
+    const format = config.format || "png";
+    const formatEnabled = supportsImageFormat(config.model || config.imageModel);
+    const formatList = visibleOptions((options.imageFormat ?? imageFormatOptions.map((option) => ({ ...option, enabled: true }))).filter((option) => option.enabled), format);
     const scaleList = visibleOptions(options.imageScale.filter((option) => option.enabled), selectedScale);
     const ratioEntries = options.imageRatio.map((option) => ({ ...option, ...(parseAspectRatio(option.value) ?? { width: 0, height: 0 }) }));
     const ratioList = visibleOptions(ratioEntries.filter((option) => option.enabled), selectedRatio)
@@ -108,6 +111,16 @@ export function ImageSettingsPanel({ config, onConfigChange, theme, showTitle = 
                     ))}
                 </div>
             </div>
+            {formatEnabled && !fixedRatio ? <div className="space-y-2.5">
+                    <SettingTitle color={theme.node.muted}>输出格式</SettingTitle>
+                    <div className="grid grid-cols-4 gap-2.5">
+                        {formatList.map((item) => (
+                            <OptionPill key={item.value} selected={format === item.value} theme={theme} onClick={() => onConfigChange("format", item.value)}>
+                                {item.label}
+                            </OptionPill>
+                        ))}
+                    </div>
+                </div> : null}
             {fixedRatio ? null : <div className="space-y-2.5">
                     <SettingTitle color={theme.node.muted}>宽高比</SettingTitle>
                     <div className="grid grid-cols-4 gap-2.5 @min-[22rem]:grid-cols-5">

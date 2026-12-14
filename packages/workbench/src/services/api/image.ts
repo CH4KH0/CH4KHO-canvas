@@ -78,6 +78,7 @@ export async function requestGeneration(config: AiConfig, prompt: string, option
             ratio,
             resolution,
             quality: config.quality,
+            format: config.format,
             count: Math.max(1, Math.min(15, Math.floor(Math.abs(Number(config.count)) || 1))),
             background: config.background,
         },

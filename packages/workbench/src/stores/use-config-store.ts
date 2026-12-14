@@ -41,6 +41,7 @@ export type AiConfig = {
     models: string[];
     quality: string;
     size: string;
+    format: string;
     background: string;
     count: string;
     canvasImageCount: string;
@@ -81,6 +82,7 @@ export const defaultConfig: AiConfig = {
     models: [],
     quality: "auto",
     size: "1:1",
+    format: "png",
     background: "",
     count: "1",
     canvasImageCount: "3",

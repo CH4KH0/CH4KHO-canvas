@@ -757,6 +757,7 @@ export function useNodeGeneration(session: CanvasSession, { setDialogNodeId, cap
                               model: generationConfig.model,
                               size: generationConfig.size,
                               quality: generationConfig.quality,
+                              ...(generationConfig.format ? { format: generationConfig.format } : {}),
                               ...(generationConfig.background ? { background: generationConfig.background } : {}),
                               count: savedImageMetadata.count || 1,
                               references: savedImageMetadata.references,

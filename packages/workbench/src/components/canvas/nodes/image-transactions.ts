@@ -68,6 +68,7 @@ export function buildImageSlotCopy(node: ReadonlyCanvasNode, slotId: string, id:
             model: node.metadata?.model,
             size: node.metadata?.size,
             quality: node.metadata?.quality,
+            format: node.metadata?.format,
             background: node.metadata?.background,
             references: node.metadata?.references?.slice(),
         },

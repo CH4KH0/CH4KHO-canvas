@@ -7,6 +7,7 @@ export type GenerationOptionCategory =
     | "quality"
     | "imageScale"
     | "imageRatio"
+    | "imageFormat"
     | "imageCount"
     | "videoResolution"
     | "videoRatio"
@@ -22,6 +23,16 @@ const qualityValues = ["auto", "low", "medium", "high", "xhigh", "max"];
 const imageCountValues = ["1", "2", "3", "4", "5", "6"];
 const videoResolutionValues = ["480", "720", "1080"];
 const audioSpeedValues = ["0.75", "1", "1.25", "1.5"];
+
+export const imageFormatOptions = [
+    { value: "png", label: "PNG" },
+    { value: "jpeg", label: "JPEG" },
+    { value: "webp", label: "WebP" },
+    { value: "gif", label: "GIF" },
+];
+
+/** 输出格式由 gpt-image 系列返回，其他模型仍按 PNG 处理。 */
+export const supportsImageFormat = (model?: string) => Boolean(model && /gpt-image/i.test(model));
 
 const ratioLabel = (value: string) => value === "auto" ? "自动" : value;
 
@@ -41,6 +52,10 @@ export const generationOptionCatalog: Record<GenerationOptionCategory, { label: 
     imageCount: {
         label: "图片张数",
         options: imageCountValues.map((value) => ({ value, label: `${value} 张` })),
+    },
+    imageFormat: {
+        label: "图片格式",
+        options: imageFormatOptions,
     },
     videoResolution: {
         label: "视频清晰度",
