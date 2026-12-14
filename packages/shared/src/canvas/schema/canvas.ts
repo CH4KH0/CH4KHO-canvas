@@ -53,6 +53,7 @@ export const nodeMetadataSchema = z.object({
     reasoningEffort: z.enum(["auto", "low", "medium", "high", "xhigh"]).optional(),
     size: z.string().optional(),
     quality: z.string().optional(),
+    format: z.string().optional(),
     background: z.string().optional(),
     count: z.number().optional(),
     textCount: z.number().optional(),

@@ -14,6 +14,7 @@ export const openaiScripts: CallScript[] = [
 const { size, count } = options;
 const quality = ["low", "medium", "high", "xhigh", "max"].includes(options.quality) ? options.quality : undefined;
 const background = options.background === "transparent" ? "transparent" : undefined;
+const outputFormat = model.includes("gpt-image") && ["png", "jpeg", "webp", "gif"].includes(options.format) ? options.format : "png";
 // 沿用此调用方式原有的尺寸约束，其他脚本自行决定支持的尺寸。
 if (size) {
     const [width, height] = size.split("x").map(Number);
@@ -36,7 +37,7 @@ const fields = {
     model,
     prompt,
     n: count,
-    output_format: "png",
+    output_format: outputFormat,
 };
 if (size) {
     fields.size = size;
@@ -80,7 +81,12 @@ if (data.error || (data.code !== undefined && data.code !== 0)) {
     const detail = typeof data.error === "string" ? data.error : data.error?.message || data.message;
     throw new Error(detail ? "image request failed: " + detail : "image request failed");
 }
-return data.data || data.images || data.results;`),
+const mime = "image/" + (outputFormat === "jpeg" ? "jpeg" : outputFormat);
+return (data.data || data.images || data.results || []).map((item) => {
+    if (typeof item === "string") return item;
+    if (item && typeof item.b64_json === "string") return "data:" + mime + ";base64," + item.b64_json;
+    return item;
+});`),
     },
     {
         id: "openai-text",
@@ -433,6 +439,7 @@ return results.flat();`),
 const { size, count } = options;
 const quality = ["low", "medium", "high", "xhigh", "max"].includes(options.quality) ? options.quality : undefined;
 const background = options.background === "transparent" ? "transparent" : undefined;
+const outputFormat = model.includes("gpt-image") && ["png", "jpeg", "webp", "gif"].includes(options.format) ? options.format : "png";
 const content = [
     {
         type: "input_text",
@@ -448,7 +455,7 @@ const content = [
 // model 使用渠道中配置的主模型；图片由 image_generation 工具生成。
 const tool = {
     type: "image_generation",
-    output_format: "png",
+    output_format: outputFormat,
     ...(size ? { size } : {}),
     ...(quality ? { quality } : {}),
     ...(background ? { background } : {}),
@@ -483,7 +490,7 @@ const results = await Promise.all(
         ) {
             throw new Error("image request failed");
         }
-        return outputs.map((item) => "data:image/png;base64," + item.result);
+        return outputs.map((item) => "data:image/" + (outputFormat === "jpeg" ? "jpeg" : outputFormat) + ";base64," + item.result);
     }),
 );
 return results.flat();`),
