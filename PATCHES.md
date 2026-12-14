@@ -96,6 +96,13 @@
 - 说明：`navigator.clipboard.read()` 需要 `clipboard-read` 权限且要求文档处于焦点，权限被拒或焦点不在页面时抛 `NotAllowedError`，被 `executeCommand` 包成 `PLUGIN_OPERATION_FAILED`，界面只显示「插件操作未完成」。粘贴事件自带 `DataTransfer`，无需权限，图片可直接落盘入画布。顺带把插件操作失败的底层原因带进提示，便于定位权限、解码或存储问题。
 - 提交：随本次修复提交。
 
+### 12. gpt-image 输出格式（含 GIF）
+
+- 官方文件改动：`packages/model-runtime/src/call-scripts/openai.ts`（`openai-image` 与 `openai-responses-image` 的 `output_format` 由常量 `"png"` 改为读取 `options.format`，仅 `gpt-image` 模型生效；b64 结果按所选格式拼 `data:image/<format>;base64,`）、`packages/model-runtime/src/script.ts`（`normalizePluginImages` 支持 `mimeType`）、`packages/shared/src/model-execution.ts`（`ImageModelRequest.options` 增加 `format`）、`packages/shared/src/canvas/schema/canvas.ts` 与 `packages/shared/src/canvas/tools/tools.ts`（节点 metadata 白名单加 `format`）。
+- 工作台文件改动：`packages/workbench/src/lib/generation-options.ts`（新增 `imageFormat` 类别、`imageFormatOptions`、`supportsImageFormat`）、`packages/workbench/src/stores/use-config-store.ts`（`AiConfig.format`，默认 `png`）、`packages/workbench/src/services/api/image.ts`（请求透传 `format`）、`packages/workbench/src/components/image-settings-panel.tsx`（`gpt-image` 模型显示「输出格式」，非固定比例时可用）、`packages/workbench/src/components/canvas/canvas-node-prompt-panel.tsx`、`packages/workbench/src/lib/canvas/canvas-generation-helpers.ts`、`packages/workbench/src/lib/canvas/canvas-node-factory.ts`、`packages/workbench/src/pages/canvas/hooks/use-node-generation.ts`、`packages/workbench/src/components/canvas/nodes/image-transactions.ts`（节点 metadata 记录与回读 `format`）、`packages/workbench/src/components/canvas/nodes/image.tsx`（`mimeType === "image/gif"` 时用原图 blob 播放动图，其余仍用缩略图）。
+- 重放：官方更新后，脚本内集中在 `output_format` 与 `return data.data || ...` 两处；工作台集中在 `ImageSettingsPanel` 质量区块下方新增的「输出格式」区块。非 `gpt-image` 模型脚本照旧发送 `png`，行为不变。
+- 说明：缩略图仍是静态首帧（canvas → WebP），只有节点内预览改读原图，因此 GIF 会动但缩略图预览不动；下载走 `imageExtension(blob.type)`，GIF 直接得到 `.gif`。
+
 ## 数据安全边界
 
 - 项目数据、API Key、生成图片只在本地：`workspace/`、浏览器 localforage、本地模型配置。
